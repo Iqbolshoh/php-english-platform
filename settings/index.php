@@ -45,7 +45,7 @@
 
             <a href="text-pdf.php" class="link">
                 <i class="fa-solid fa-download"></i>
-                <span>Save Text .pdf</span>
+                <span>Save texts .pdf</span>
             </a>
 
             <a href="#" class="link" onclick="Logout(); return false;">

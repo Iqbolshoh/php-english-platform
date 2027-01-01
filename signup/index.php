@@ -107,6 +107,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <?php if ($signupResult === 'success'): ?>
         <script>
             Swal.fire({
+            heightAuto: false,
                 position: 'top-end',
                 icon: 'success',
                 title: 'Registration successful',
@@ -119,6 +120,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <?php elseif ($signupError !== ''): ?>
         <script>
             Swal.fire({
+            heightAuto: false,
                 icon: 'error',
                 title: 'Oops...',
                 text: <?= json_encode($signupError) ?>,

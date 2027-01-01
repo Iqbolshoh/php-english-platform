@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
 <?php if ($loginResult === 'success'): ?>
     <script>
         Swal.fire({
+            heightAuto: false,
             position: 'top-end',
             icon: 'success',
             title: 'Login successful',
@@ -89,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
 <?php elseif ($loginResult === 'error'): ?>
     <script>
         Swal.fire({
+            heightAuto: false,
             position: 'top-end',
             icon: 'error',
             title: 'Incorrect information',
