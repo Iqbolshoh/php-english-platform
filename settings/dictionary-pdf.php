@@ -35,13 +35,13 @@ $pdf->Ln();
 $pdf->SetFont('Arial', '', 12);
 $pdf->SetTextColor(0, 0, 0);
 
-$rows = $query->select('words', 'word, translation', "WHERE user_id = $user_id ORDER BY word ASC");
+$rows = $query->select('words', 'word, translation', 'WHERE user_id = ? ORDER BY word ASC', [$user_id], 'i');
 $rowNumber = 1;
 foreach ($rows as $row) {
     $pdf->Cell($columnWidths['no'], 10, $rowNumber++, 1);
-    $pdf->Cell($columnWidths['word'], 10, $row['word'], 1);
+    $pdf->Cell($columnWidths['word'], 10, pdf_text($row['word']), 1);
 
-    $pdf->Cell($columnWidths['translation'], 10, $row['translation'], 1);
+    $pdf->Cell($columnWidths['translation'], 10, pdf_text($row['translation']), 1);
 
     $pdf->Ln();
     $currentY = $pdf->GetY();

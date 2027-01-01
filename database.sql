@@ -1,4 +1,4 @@
-CREATE DATABASE english;
+CREATE DATABASE IF NOT EXISTS english CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 USE english;
 
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE words (
+CREATE TABLE IF NOT EXISTS words (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     word VARCHAR(150) NOT NULL,
@@ -22,7 +22,7 @@ CREATE TABLE words (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE sentences (
+CREATE TABLE IF NOT EXISTS sentences (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     word_id INT NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE sentences (
     FOREIGN KEY (word_id) REFERENCES words(id) ON DELETE CASCADE
 );
 
-CREATE TABLE texts (
+CREATE TABLE IF NOT EXISTS texts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     title VARCHAR(150) NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE texts (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE liked_words (
+CREATE TABLE IF NOT EXISTS liked_words (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     word_id INT NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE liked_words (
     FOREIGN KEY (word_id) REFERENCES words(id) ON DELETE CASCADE
 );
 
-CREATE TABLE liked_sentences (
+CREATE TABLE IF NOT EXISTS liked_sentences (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     sentence_id INT NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE liked_sentences (
     FOREIGN KEY (sentence_id) REFERENCES sentences(id) ON DELETE CASCADE
 );
 
-CREATE TABLE liked_texts (
+CREATE TABLE IF NOT EXISTS liked_texts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     text_id INT NOT NULL,
@@ -68,7 +68,9 @@ CREATE TABLE liked_texts (
 -- ==============================  
 -- 📥 DATA INSERTION (COMPLETE)  
 -- ==============================  
--- DEFAULT PASSWORD: "IQBOLSHOH" (HASHED FOR SECURITY)  
+-- DEMO PASSWORD for both accounts: "IQBOLSHOH".
+-- Stored as the old HMAC hash; the app re-hashes it with password_hash() on the first login.
+-- Change it on the Profile page after the first login.
 -- ==============================  
 
 INSERT INTO
@@ -165,12 +167,6 @@ INSERT INTO `words` (`user_id`, `word`, `translation`, `definition`) VALUES
 (2, 'mountain', 'tog', 'A large landform that rises prominently above its surroundings.'),
 (2, 'mouse', 'sichqon', 'A small rodent or a computer input device.'),
 (2, 'milk', 'sut', 'A white liquid produced by mammals.'),
-(2, 'man', 'erkak', 'An adult human male.'),
-(2, 'market', 'bozor', 'A place where goods and services are sold.'),
-(2, 'medicine', 'dori', 'A substance used to treat illness.'),
-(2, 'moon', 'oy', 'The natural satellite of the Earth.'),
-(2, 'milk', 'sut', 'A white liquid produced by mammals.'),
-(2, 'mouse', 'sichqon', 'A small rodent or a computer input device.'),
 (2, 'man', 'erkak', 'An adult human male.'),
 (2, 'market', 'bozor', 'A place where goods and services are sold.'),
 (2, 'medicine', 'dori', 'A substance used to treat illness.'),

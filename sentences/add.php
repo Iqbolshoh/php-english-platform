@@ -14,7 +14,12 @@ if ($wordId) {
         'WHERE id = ? AND user_id = ?',
         [$wordId, $userId],
         'ii'
-    )[0]['word'];
+    )[0]['word'] ?? null;
+
+    if ($word_name === null) {
+        header("Location: ./add.php");
+        exit;
+    }
 } else {
     $results = $query->select(
         'words',

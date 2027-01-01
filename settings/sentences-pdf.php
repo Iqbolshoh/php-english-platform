@@ -36,7 +36,7 @@ $pdf->SetTextColor(0, 0, 0);
 $pdf->SetFont('Arial', '', 12);
 $pdf->Ln(5);
 
-$rows = $query->select('sentences', 'sentence, translation', "WHERE user_id = $user_id ORDER BY sentence ASC");
+$rows = $query->select('sentences', 'sentence, translation', 'WHERE user_id = ? ORDER BY sentence ASC', [$user_id], 'i');
 foreach ($rows as $row) {
     $y = $pdf->GetY();
     $pageHeight = $pdf->GetPageHeight();
@@ -49,11 +49,11 @@ foreach ($rows as $row) {
 
     $pdf->SetTextColor(44, 62, 80);
     $pdf->SetX($pdf->GetX());
-    $pdf->MultiCell($columnWidths['sentence'], $rowHeight, $row['sentence'], 0, 'L');
+    $pdf->MultiCell($columnWidths['sentence'], $rowHeight, pdf_text($row['sentence']), 0, 'L');
 
     $pdf->SetTextColor(22, 160, 133);
     $pdf->SetXY($pdf->GetX() + $columnWidths['sentence'], $y);
-    $pdf->MultiCell($columnWidths['translation'], $rowHeight, $row['translation'], 0, 'L');
+    $pdf->MultiCell($columnWidths['translation'], $rowHeight, pdf_text($row['translation']), 0, 'L');
 
     $pdf->Ln();
 }

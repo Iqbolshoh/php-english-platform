@@ -1,20 +1,29 @@
 <?php
+
+require_once __DIR__ . '/includes/helpers.php';
+
 class Database
 {
     private $conn;
 
     public function __construct()
     {
-        $servername = "localhost";
-        $username = "root";
-        $password = "";
-        $dbname = "english";
+        // Connection settings come from the environment; the defaults match a local XAMPP/MAMP setup.
+        $servername = getenv('DB_HOST') ?: 'localhost';
+        $username = getenv('DB_USER') ?: 'root';
+        $password = getenv('DB_PASS') ?: '';
+        $dbname = getenv('DB_NAME') ?: 'english';
 
-        $this->conn = new mysqli($servername, $username, $password, $dbname);
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $this->conn = @new mysqli($servername, $username, $password, $dbname);
 
         if ($this->conn->connect_error) {
-            die("Connection failed: " . $this->conn->connect_error);
+            error_log('Database connection failed: ' . $this->conn->connect_error);
+            http_response_code(500);
+            exit('The service is temporarily unavailable.');
         }
+
+        $this->conn->set_charset('utf8mb4');
     }
 
     public function __destruct()
@@ -32,17 +41,20 @@ class Database
         return $value;
     }
 
-
     public function executeQuery($sql, $params = [], $types = "")
     {
         $stmt = $this->conn->prepare($sql);
+
+        if ($stmt === false) {
+            $this->fail('prepare', $this->conn->error);
+        }
 
         if ($params) {
             $stmt->bind_param($types, ...$params);
         }
 
         if (!$stmt->execute()) {
-            die("Error: " . $stmt->error);
+            $this->fail('execute', $stmt->error);
         }
 
         return $stmt;
@@ -96,9 +108,32 @@ class Database
         $this->executeQuery($sql, $params, $types);
     }
 
+    // Logs the real database error and answers with a generic message, so no SQL details reach the browser.
+    private function fail($stage, $error)
+    {
+        error_log("Database $stage error: $error");
+        http_response_code(500);
+        exit('Something went wrong. Please try again later.');
+    }
+
     public function hashPassword($password)
     {
-        return hash_hmac('sha256', $password, 'iqbolshoh');
+        return password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    // Accepts bcrypt/argon hashes and the old unsalted HMAC-SHA256 hashes (seed data and older accounts).
+    public function verifyPassword($password, $hash)
+    {
+        if (password_get_info($hash)['algo'] !== null) {
+            return password_verify($password, $hash);
+        }
+
+        return hash_equals($hash, hash_hmac('sha256', $password, 'iqbolshoh'));
+    }
+
+    public function passwordNeedsRehash($hash)
+    {
+        return password_get_info($hash)['algo'] === null || password_needs_rehash($hash, PASSWORD_DEFAULT);
     }
 
     public function emailExists($email)
@@ -135,27 +170,6 @@ class Database
         return false;
     }
 
-    public function registerUser($fullname, $email, $username, $password)
-    {
-        $sql = "INSERT INTO users (fullname, email, username, password) VALUES (?, ?, ?, ?)";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("ssss", $fullname, $email, $username, $password);
-
-        if ($stmt->execute()) {
-            $stmt->close();
-            return true;
-        }
-
-        $stmt->close();
-        return false;
-    }
-
-    public function getUserIdByUsername($username)
-    {
-        $result = $this->select('users', 'id', 'WHERE username = ?', [$username], 's');
-        return $result[0]['id'];
-    }
-
     public function find($table, $id)
     {
         $id = $this->validate($id);
@@ -164,73 +178,17 @@ class Database
         return $this->select($table, "*", $condition, $params, 'i');
     }
 
+    // True when the row with this id exists in the table and belongs to the user.
+    public function owns($table, $id, $userId)
+    {
+        return !empty($this->select($table, 'id', 'WHERE id = ? AND user_id = ?', [(int) $id, (int) $userId], 'ii'));
+    }
+
     public function search($table, $columns = "*", $condition = "", $params = [], $types = "")
     {
         return $this->select($table, $columns, $condition, $params, $types);
     }
 
-    public function fetchAll($table, $columns = "*")
-    {
-        $sql = "SELECT $columns FROM $table";
-        $stmt = $this->executeQuery($sql);
-        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    }
-
-    public function getLastInsertId()
-    {
-        return $this->conn->insert_id;
-    }
-
-    public function removeLike($userId, $wordId)
-    {
-        $stmt = $this->conn->prepare("DELETE FROM liked_words WHERE user_id = ? AND word_id = ?");
-        $stmt->execute([$userId, $wordId]);
-    }
-
-    public function addLike($userId, $wordId)
-    {
-        $stmt = $this->conn->prepare("INSERT INTO liked_words (user_id, word_id) VALUES (?, ?)");
-        $stmt->execute([$userId, $wordId]);
-    }
-
-    public function checkLiked($userId, $wordId)
-    {
-        $stmt = $this->conn->prepare("SELECT COUNT(*) AS count FROM liked_words WHERE user_id = ? AND word_id = ?");
-        $stmt->bind_param("ii", $userId, $wordId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        return $row['count'] > 0;
-    }
-
-    public function count($table, $condition = '', $params = [], $types = '')
-    {
-        $sql = "SELECT COUNT(*) AS count FROM $table";
-        if (!empty($condition)) {
-            $sql .= " $condition";
-        }
-
-        $stmt = $this->conn->prepare($sql);
-
-        if (!empty($params)) {
-            $this->bindParams($stmt, $params, $types);
-        }
-
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $row = $result->fetch_assoc();
-        $stmt->close();
-
-        return $row['count'];
-    }
-
-    private function bindParams($stmt, $params, $types)
-    {
-        $typeArray = str_split($types);
-        foreach ($params as $key => $param) {
-            $stmt->bind_param($typeArray[$key], $param);
-        }
-    }
     public function addText($userId, $textTitle, $textContent, $translation)
     {
         $textTitle = $this->validate($textTitle);
@@ -242,7 +200,7 @@ class Database
         $stmt = $this->conn->prepare($sql);
 
         if ($stmt === false) {
-            die("SQL prepare error: " . $this->conn->error);
+            $this->fail('prepare', $this->conn->error);
         }
 
         $stmt->bind_param("isss", $userId, $textTitle, $textContent, $translation);
@@ -251,8 +209,8 @@ class Database
             $insertedId = $this->conn->insert_id;
             $stmt->close();
             return $insertedId;
-        } else {
-            die("SQL execute error: " . $stmt->error);
         }
+
+        $this->fail('execute', $stmt->error);
     }
 }

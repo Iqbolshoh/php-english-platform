@@ -6,9 +6,9 @@ $response = [];
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $user_id = $_SESSION['user_id'];
-    $word = $query->validate(strtolower(trim($_POST['word'])));
-    $translation = $query->validate(strtolower(trim($_POST['translation'])));
-    $definition = $query->validate($_POST['definition']);
+    $word = $query->validate(strtolower(trim((string) ($_POST['word'] ?? ''))));
+    $translation = $query->validate(strtolower(trim((string) ($_POST['translation'] ?? ''))));
+    $definition = $query->validate((string) ($_POST['definition'] ?? ''));
 
     if (!empty($word) && !empty($translation) && !empty($user_id)) {
         $data = [

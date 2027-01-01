@@ -7,11 +7,14 @@ header('Content-Type: application/json');
 $response = [];
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $wordId = $_POST['word_id'];
-    $sentence = $query->validate($_POST['sentence']);
-    $translation = $query->validate($_POST['translation']);
+    $wordId = (int) ($_POST['word_id'] ?? 0);
+    $sentence = $query->validate((string) ($_POST['sentence'] ?? ''));
+    $translation = $query->validate((string) ($_POST['translation'] ?? ''));
 
-    if (!empty($sentence) && !empty($translation) && !empty($user_id)) {
+    if (!$query->owns('words', $wordId, $user_id)) {
+        $response['message'] = "Please select one of your words.";
+        $response['success'] = false;
+    } elseif (!empty($sentence) && !empty($translation) && !empty($user_id)) {
         $data = [
             'user_id' => $user_id,
             'word_id' => $wordId,

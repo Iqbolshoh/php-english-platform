@@ -5,50 +5,65 @@ $user_id = $_SESSION['user_id'];
 $user = $query->find('users', $user_id)[0];
 
 $username = htmlspecialchars($user['username']);
+$profileError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $first_name = $_POST['first_name'];
-    $last_name = $_POST['last_name'];
-    $email = $_POST['email'];
-    $password = $_POST['password'];
-
+    $first_name = $query->validate((string) ($_POST['first_name'] ?? ''));
+    $last_name = $query->validate((string) ($_POST['last_name'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
     $profile_picture = $user['profile_picture'];
-    if (isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
-        $fileTmpPath = $_FILES['profile_picture']['tmp_name'];
-        $fileName = $_FILES['profile_picture']['name'];
-        $fileNameCmps = explode(".", $fileName);
-        $fileExtension = strtolower(end($fileNameCmps));
-        $newFileName = md5(time() . $fileName) . '.' . $fileExtension;
-        $uploadFileDir = '../src/images/profile-image/';
-        $dest_path = $uploadFileDir . $newFileName;
 
-        if ($profile_picture && $profile_picture !== 'default.png') {
-            $oldFilePath = $uploadFileDir . $profile_picture;
-            if (file_exists($oldFilePath)) {
-                unlink($oldFilePath);
+    if ($first_name === '' || $last_name === '' || mb_strlen($first_name) > 30 || mb_strlen($last_name) > 30) {
+        $profileError = 'First and last name are required (up to 30 characters).';
+    } elseif ($password !== '' && strlen($password) < 6) {
+        $profileError = 'Password must be at least 6 characters long.';
+    }
+
+    if ($profileError === '' && isset($_FILES['profile_picture']) && $_FILES['profile_picture']['error'] === UPLOAD_ERR_OK) {
+        // Only real JPEG/PNG/GIF/WebP images up to 2 MB; the extension comes from the detected type,
+        // never from the uploaded file name, so no script can be stored in the public folder.
+        $allowed = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+        $fileTmpPath = $_FILES['profile_picture']['tmp_name'];
+        $imageInfo = @getimagesize($fileTmpPath);
+
+        if ($_FILES['profile_picture']['size'] > 2 * 1024 * 1024) {
+            $profileError = 'The profile picture must be 2 MB or smaller.';
+        } elseif ($imageInfo === false || !isset($allowed[$imageInfo[2]])) {
+            $profileError = 'The profile picture must be a JPG, PNG, GIF or WebP image.';
+        } else {
+            $newFileName = bin2hex(random_bytes(16)) . '.' . $allowed[$imageInfo[2]];
+            $uploadFileDir = __DIR__ . '/../src/images/profile-image/';
+
+            if (move_uploaded_file($fileTmpPath, $uploadFileDir . $newFileName)) {
+                // The old picture is removed only after the new one is stored.
+                $oldFile = basename((string) $profile_picture);
+                if ($oldFile !== '' && $oldFile !== 'default.png' && is_file($uploadFileDir . $oldFile)) {
+                    unlink($uploadFileDir . $oldFile);
+                }
+                $profile_picture = $newFileName;
+            } else {
+                $profileError = 'The profile picture could not be saved.';
             }
         }
+    }
 
-        if (move_uploaded_file($fileTmpPath, $dest_path)) {
-            $profile_picture = $newFileName;
+    if ($profileError === '') {
+        // Username and email are read-only on this page, so they are not taken from the form.
+        $updateData = [
+            'first_name' => $first_name,
+            'last_name' => $last_name,
+            'profile_picture' => $profile_picture
+        ];
+
+        if ($password !== '') {
+            $updateData['password'] = $query->hashPassword($password);
         }
+
+        $query->update('users', $updateData, 'id = ?', [$user_id], 'i');
+
+        header("Location: profile.php?saved=1");
+        exit;
     }
-
-    $updateData = [
-        'first_name' => $first_name,
-        'last_name' => $last_name,
-        'email' => $email,
-        'profile_picture' => $profile_picture
-    ];
-
-    if (!empty($password)) {
-        $updateData['password'] = $query->hashPassword($password);
-    }
-
-    $query->update('users', $updateData, 'id = ?', [$user_id], 'i');
-
-    header("Location: profile.php");
-    exit;
 }
 ?>
 
@@ -72,12 +87,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="profile-form-container">
             <div class="profile-header">
                 <img class="profile-image"
-                    src="../src/images/profile-image/<?php echo $user['profile_picture'] ? $user['profile_picture'] : 'default.png'; ?>"
+                    src="../src/images/profile-image/<?php echo e($user['profile_picture'] ?: 'default.png'); ?>"
                     alt="Profile Image">
                 <h2 class="profile-name"><?php echo htmlspecialchars($user['username']); ?></h2>
             </div>
             <form id="profile-form" action="profile.php" method="POST" enctype="multipart/form-data"
                 class="profile-form">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <label for="first_name" class="form-label">First Name:</label>
                 <input type="text" id="first_name" name="first_name" class="form-input"
                     value="<?php echo htmlspecialchars($user['first_name']); ?>" required maxlength="30">
@@ -133,6 +149,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
     </script>
+    <?php if ($profileError !== ''): ?>
+        <script>Swal.fire('Error!', <?= json_encode($profileError) ?>, 'error');</script>
+    <?php elseif (isset($_GET['saved'])): ?>
+        <script>Swal.fire({ position: 'top-end', icon: 'success', title: 'Profile saved', showConfirmButton: false, timer: 1500 });</script>
+    <?php endif; ?>
 </body>
 
 </html>

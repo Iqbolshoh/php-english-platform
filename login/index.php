@@ -1,84 +1,37 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config.php';
+start_session();
 
 if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     header("Location: ../");
     exit;
 }
 
-include '../config.php';
 $query = new Database();
+$loginResult = null;
 
-if (isset($_COOKIE['username']) && isset($_COOKIE['session_token'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
+    $username = strtolower(trim((string) ($_POST['username'] ?? '')));
+    $password = (string) ($_POST['password'] ?? '');
+    $result = $query->select('users', 'id, username, password', "WHERE username = ?", [$username], 's');
+    $user = $result[0] ?? null;
 
-    if (session_id() !== $_COOKIE['session_token']) {
-        session_write_close();
-        session_id($_COOKIE['session_token']);
-        session_start();
-    }
+    if ($user && $query->verifyPassword($password, $user['password'])) {
+        // Old unsalted hashes are upgraded to password_hash() on the first successful login.
+        if ($query->passwordNeedsRehash($user['password'])) {
+            $query->update('users', ['password' => $query->hashPassword($password)], 'id = ?', [$user['id']], 'i');
+        }
 
-    $result = $query->select('users', 'id', "WHERE username = ?", [$_COOKIE['username']], 's');
-
-    if (!empty($result)) {
-        $user = $result[0];
-
+        session_regenerate_id(true);
         $_SESSION['loggedin'] = true;
-        $_SESSION['username'] = $_COOKIE['username'];
-        $_SESSION['user_id'] = $user['id'];
-
-        header("Location: ../");
-        exit;
-    }
-}
-
-if (isset($_POST['submit'])) {
-    $username = strtolower($_POST['username']);
-    $password = $query->hashPassword($_POST['password']);
-    $result = $query->select('users', '*', "WHERE username = ? AND password = ?", [$username, $password], 'ss');
-
-    if (!empty($result)) {
-        $user = $result[0];
-
-        $_SESSION['loggedin'] = true;
-        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['username'] = $user['username'];
-
-        setcookie('username', $username, time() + (86400 * 30), "/", "", true, true);
-        setcookie('session_token', session_id(), time() + (86400 * 30), "/", "", true, true);
-
-?>
-        <script>
-            window.onload = function() {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'Login successful',
-                    showConfirmButton: false,
-                    timer: 1500
-                }).then(() => {
-                    window.location.href = '../';
-                });
-            };
-        </script>
-    <?php
+        $loginResult = 'success';
     } else {
-    ?>
-        <script>
-            window.onload = function() {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: 'Incorrect information',
-                    text: 'Login or password is incorrect',
-                    showConfirmButton: true
-                });
-            };
-        </script>
-<?php
+        $loginResult = 'error';
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -91,6 +44,7 @@ if (isset($_POST['submit'])) {
     <link rel="stylesheet" href="../src/css/login_signup.css">
 </head>
 
+<body>
 <div class="form-container">
 
     <h1>Login</h1>
@@ -120,6 +74,29 @@ if (isset($_POST['submit'])) {
 </div>
 
 <script src="../src/js/sweetalert2.js"></script>
+<?php if ($loginResult === 'success'): ?>
+    <script>
+        Swal.fire({
+            position: 'top-end',
+            icon: 'success',
+            title: 'Login successful',
+            showConfirmButton: false,
+            timer: 1500
+        }).then(() => {
+            window.location.href = '../';
+        });
+    </script>
+<?php elseif ($loginResult === 'error'): ?>
+    <script>
+        Swal.fire({
+            position: 'top-end',
+            icon: 'error',
+            title: 'Incorrect information',
+            text: 'Login or password is incorrect',
+            showConfirmButton: true
+        });
+    </script>
+<?php endif; ?>
 <script>
     const usernameField = document.getElementById('username');
     const usernameError = document.getElementById('username-error');
@@ -155,5 +132,6 @@ if (isset($_POST['submit'])) {
     });
 </script>
 
+</body>
 
 </html>

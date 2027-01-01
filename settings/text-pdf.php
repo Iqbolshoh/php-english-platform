@@ -16,17 +16,17 @@ $pdf->SetFont('Arial', 'B', 12);
 
 $columnWidth = 190;
 
-$rows = $query->select('texts', 'title, content, translation', "WHERE user_id = $user_id ORDER BY title ASC");
+$rows = $query->select('texts', 'title, content, translation', 'WHERE user_id = ? ORDER BY title ASC', [$user_id], 'i');
 
 foreach ($rows as $row) {
 
     $pdf->SetTextColor(0, 0, 0);
     $pdf->SetFont('Arial', 'B', 12);
-    $pdf->Cell($columnWidth, 10, $row['title'], 0, 1, 'C');
+    $pdf->Cell($columnWidth, 10, pdf_text($row['title']), 0, 1, 'C');
 
     $pdf->SetTextColor(0, 0, 0);
     $pdf->SetFont('Arial', '', 12);
-    $pdf->MultiCell($columnWidth, 10, $row['content']);
+    $pdf->MultiCell($columnWidth, 10, pdf_text($row['content']));
 
     $pdf->SetTextColor(44, 62, 80);
     $pdf->SetFont('Arial', 'B', 12);
@@ -34,7 +34,7 @@ foreach ($rows as $row) {
 
     $pdf->SetTextColor(44, 62, 80);
     $pdf->SetFont('Arial', '', 12);
-    $pdf->MultiCell($columnWidth, 10, $row['translation']);
+    $pdf->MultiCell($columnWidth, 10, pdf_text($row['translation']));
 
     $pdf->Ln(10);
 }

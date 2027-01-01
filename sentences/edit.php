@@ -4,26 +4,36 @@ include '../check.php';
 $userId = $_SESSION['user_id'];
 $sentence_id = isset($_GET['sentence_id']) ? (int)$_GET['sentence_id'] : 0;
 
-$sentence = $query->select('sentences', '*', "WHERE user_id = ? AND id = ?", [$userId, $sentence_id], "ii")[0];
+$sentence = $query->select('sentences', '*', "WHERE user_id = ? AND id = ?", [$userId, $sentence_id], "ii")[0] ?? null;
 
-$results = $query->select('words', '*', "WHERE user_id = ?", [$userId], "i");
+if (!$sentence) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        json_response(['status' => 'error', 'message' => 'The sentence was not found.'], 404);
+    }
+    header("Location: ./");
+    exit;
+}
+
+$results = $query->select('words', '*', "WHERE user_id = ? ORDER BY word ASC", [$userId], "i");
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $updatedSentence = $query->validate((string) ($_POST['sentence'] ?? ''));
+    $updatedTranslation = $query->validate((string) ($_POST['translation'] ?? ''));
+    $updatedWordId = (int) ($_POST['word_id'] ?? 0);
 
-    $updatedSentence = $_POST['sentence'];
-    $updatedTranslation = $_POST['translation'];
-    $updatedWordId = $_POST['word_id'];
+    if ($updatedSentence === '' || $updatedTranslation === '') {
+        json_response(['status' => 'error', 'message' => 'Please fill in all required fields.'], 422);
+    }
+
+    // The sentence can only be attached to one of the user's own words.
+    if (!$query->owns('words', $updatedWordId, $userId)) {
+        json_response(['status' => 'error', 'message' => 'Please select one of your words.'], 422);
+    }
 
     $sql = "UPDATE sentences SET sentence = ?, translation = ?, word_id = ? WHERE user_id = ? AND id = ?";
-    $params = [$updatedSentence, $updatedTranslation, $updatedWordId, $userId, $sentence_id];
-    $types = "sssii";
+    $query->executeQuery($sql, [$updatedSentence, $updatedTranslation, $updatedWordId, $userId, $sentence_id], "ssiii");
 
-    if ($query->executeQuery($sql, $params, $types)) {
-        echo json_encode(['status' => 'success']);
-    } else {
-        echo json_encode(['status' => 'error', 'message' => 'Update failed']);
-    }
-    exit;
+    json_response(['status' => 'success']);
 }
 ?>
 
@@ -90,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     type: 'POST',
                     data: $(this).serialize(),
                     success: function(response) {
-                        const res = JSON.parse(response);
+                        const res = response;
 
                         if (res.status === 'success') {
                             Swal.fire('Success!', 'Changes saved successfully.', 'success');
@@ -98,8 +108,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Swal.fire('Error!', res.message || 'There was an error saving your changes.', 'error');
                         }
                     },
-                    error: function(xhr, status, error) {
-                        Swal.fire('Error!', 'There was an error saving your changes.', 'error');
+                    error: function(xhr) {
+                        const message = xhr.responseJSON && xhr.responseJSON.message;
+                        Swal.fire('Error!', message || 'There was an error saving your changes.', 'error');
                     }
                 });
             });

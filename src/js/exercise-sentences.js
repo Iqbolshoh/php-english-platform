@@ -56,7 +56,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 correctCount++;
                 box.classList.add('correct');
             } else if (userAnswer) {
-                translate[i].innerHTML += `<br><del>${userAnswer}<del>`
+                const wrongAnswer = document.createElement('del');
+                wrongAnswer.textContent = userAnswer;
+                translate[i].append(document.createElement('br'), wrongAnswer);
                 text[i].value = originalSentence;
                 box.classList.add('error');
             } else {

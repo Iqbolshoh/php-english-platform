@@ -1,10 +1,14 @@
 <?php
-session_start();
-session_unset();
+require_once __DIR__ . '/../config.php';
+start_session();
+
+$_SESSION = [];
+$params = session_get_cookie_params();
+setcookie(session_name(), '', time() - 3600, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
 session_destroy();
 
-$cookies = ['username', 'session_token'];
-foreach ($cookies as $cookie) {
+// Remove the auto-login cookies that older versions set.
+foreach (['username', 'session_token'] as $cookie) {
     if (isset($_COOKIE[$cookie])) {
         setcookie($cookie, '', time() - 3600, '/');
     }
