@@ -1,65 +1,52 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config.php';
+start_session();
 
 if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     header("Location: ../");
     exit;
 }
 
-include '../config.php';
 $query = new Database();
+$signupResult = null;
+$signupError = '';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $first_name = $query->validate((string) ($_POST['first_name'] ?? ''));
+    $last_name = $query->validate((string) ($_POST['last_name'] ?? ''));
+    $email = $query->validate(strtolower((string) ($_POST['email'] ?? '')));
+    $username = $query->validate(strtolower((string) ($_POST['username'] ?? '')));
+    $password = (string) ($_POST['password'] ?? '');
 
-    $first_name = $query->validate($_POST['first_name']);
-    $last_name = $query->validate($_POST['last_name']);
-    $email = $query->validate(strtolower($_POST['email']));
-    $username = $query->validate(strtolower($_POST['username']));
-    $password = $query->hashPassword($_POST['password']);
-
-    $data = [
-        'first_name' => $first_name,
-        'last_name' => $last_name,
-        'email' => $email,
-        'username' => $username,
-        'password' => $password
-    ];
-
-    $result = $query->insert('users', $data);
-
-    if (!empty($result)) {
-        $user_id = $query->select('users', 'id', 'WHERE username = ?', [$username], 's')[0]['id'];
-
-        $_SESSION['loggedin'] = true;
-        $_SESSION['username'] = $username;
-        $_SESSION['user_id'] = $user_id;
-
-        setcookie('username', $username, time() + (86400 * 30), "/", "", true, true);
-        setcookie('session_token', session_id(), time() + (86400 * 30), "/", "", true, true);
-?>
-        <script>
-            window.onload = function() {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'Registration successful',
-                    showConfirmButton: false,
-                    timer: 1500
-                }).then(() => {
-                    window.location.href = '../';
-                });
-            };
-        </script>
-
-<?php
+    // The browser checks are only a convenience, the same rules are enforced here.
+    if ($first_name === '' || $last_name === '' || mb_strlen($first_name) > 30 || mb_strlen($last_name) > 30) {
+        $signupError = 'First and last name are required (up to 30 characters).';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+        $signupError = 'Email format is incorrect!';
+    } elseif (!preg_match('/^[a-z0-9_]{1,30}$/', $username)) {
+        $signupError = 'Username can only contain letters, numbers, and underscores!';
+    } elseif (strlen($password) < 6 || strlen($password) > 255) {
+        $signupError = 'Password must be at least 6 characters long.';
+    } elseif ($query->emailExists($email) || $query->usernameExists($username)) {
+        $signupError = 'This email or username is already taken.';
     } else {
-        echo "<script>
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Oops...',
-                        text: 'Registration failed. Please try again later.',
-                    });
-                </script>";
+        $user_id = $query->insert('users', [
+            'first_name' => $first_name,
+            'last_name' => $last_name,
+            'email' => $email,
+            'username' => $username,
+            'password' => $query->hashPassword($password)
+        ]);
+
+        if (!empty($user_id)) {
+            session_regenerate_id(true);
+            $_SESSION['loggedin'] = true;
+            $_SESSION['username'] = $username;
+            $_SESSION['user_id'] = (int) $user_id;
+            $signupResult = 'success';
+        } else {
+            $signupError = 'Registration failed. Please try again later.';
+        }
     }
 }
 
@@ -102,7 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <div class="form-group">
                 <label for="password">Password</label>
                 <div class="password-container">
-                    <input type="password" id="password" name="password" required maxlength="255">
+                    <input type="password" id="password" name="password" required minlength="6" maxlength="255">
                     <button type="button" id="toggle-password" class="password-toggle"><i
                             class="fas fa-eye"></i></button>
                 </div>
@@ -117,6 +104,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
 
     <script src="../src/js/sweetalert2.js"></script>
+    <?php if ($signupResult === 'success'): ?>
+        <script>
+            Swal.fire({
+                position: 'top-end',
+                icon: 'success',
+                title: 'Registration successful',
+                showConfirmButton: false,
+                timer: 1500
+            }).then(() => {
+                window.location.href = '../';
+            });
+        </script>
+    <?php elseif ($signupError !== ''): ?>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Oops...',
+                text: <?= json_encode($signupError) ?>,
+            });
+        </script>
+    <?php endif; ?>
 
     <script>
         let isEmailAvailable = false;

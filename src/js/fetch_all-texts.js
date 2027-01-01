@@ -1,6 +1,6 @@
 
-let isSpeaking = false;
-let currentUtterance;
+var isSpeaking = false;
+var currentUtterance;
 
 function speakText(id) {
     let text;

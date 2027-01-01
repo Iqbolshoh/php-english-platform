@@ -1,21 +1,16 @@
 <?php include '../check.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $wordId = isset($_POST['id']) ? (int) $_POST['id'] : 0;
-
-    if ($wordId > 0) {
-        $condition = 'id = ?';
-        $params = [$wordId];
-        $types = 'i';
-
-        try {
-            $query->delete('words', $condition, $params, $types);
-        } catch (Exception $e) {
-            echo json_encode(['status' => 'error', 'message' => 'Failed to delete definition.']);
-        }
-    } else {
-        echo json_encode(['status' => 'error', 'message' => 'Invalid word ID.']);
-    }
-} else {
-    echo json_encode(['status' => 'error', 'message' => 'Invalid request method.']);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    json_response(['status' => 'error', 'message' => 'Invalid request method.'], 405);
 }
+
+$id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+
+// Only the owner can delete the word.
+if ($id <= 0 || !$query->owns('words', $id, $_SESSION['user_id'])) {
+    json_response(['status' => 'error', 'message' => 'The word was not found.'], 404);
+}
+
+$query->delete('words', 'id = ? AND user_id = ?', [$id, $_SESSION['user_id']], 'ii');
+
+json_response(['status' => 'success', 'message' => 'The word was deleted.']);

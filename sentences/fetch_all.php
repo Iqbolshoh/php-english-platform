@@ -68,26 +68,23 @@ if ($results) {
         $list_id = "list_" . $index;
         $sentenceId = "sentence_" . $index;
         $likeId = "heart_" . $index;
-        $text = $lang == 'uz' ? htmlspecialchars($row['translation']) : htmlspecialchars($row['sentence']);
+        $text = highlight($lang == 'uz' ? $row['translation'] : $row['sentence'], $queryParam);
         $isLiked = in_array($row['id'], $likedSentenceIds);
 
         $isExpanded = isset($expandedSentences[$row['id']]) ? 'expanded' : '';
 
-        if ($sentenceSearch) {
-            $text = preg_replace("/(" . preg_quote($sentenceSearch, '/') . ")/i", "<span class='highlight'>$1</span>", $text);
-        }
 
         $html .= "<div class='list' id='{$list_id}'>
         <li id='{$sentenceId}' class='{$isExpanded}' onclick='toggleExpand(this)'>{$text}</li>
         <div class='buttons'>
             <i class='fas fa-volume-up' onclick=\"speakText('{$sentenceId}')\"></i>
             <i class='fas fa-heart " . ($isLiked ? 'liked' : '') . "' id='{$likeId}' onclick=\"Liked('{$likeId}', '{$row['id']}')\"></i>
-            <i class='fas fa-info-circle' onclick='showInfo(" . json_encode([
+            <i class='fas fa-info-circle' onclick='showInfo(" . js_attr([
             "sentence" => $row["sentence"],
             "translation" => $row["translation"],
             "list_id" => $list_id,
             "id" => $row["id"]
-        ], JSON_HEX_APOS | JSON_HEX_QUOT) . ")'></i>
+        ]) . ")'></i>
         </div>
     </div>";
     }

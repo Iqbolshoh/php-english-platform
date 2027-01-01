@@ -2,23 +2,31 @@
 include '../check.php';
 
 $userId = $_SESSION['user_id'];
-$word_id = $_GET['word_id'] ? (int) $_GET['word_id'] : 0;
+$word_id = isset($_GET['word_id']) ? (int) $_GET['word_id'] : 0;
 
-$word = $query->select('words', '*', "WHERE user_id = ? AND id = ?", [$userId, $word_id], "ii")[0];
+$word = $query->select('words', '*', "WHERE user_id = ? AND id = ?", [$userId, $word_id], "ii")[0] ?? null;
+
+if (!$word) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        json_response(['status' => 'error', 'message' => 'The word was not found.'], 404);
+    }
+    header("Location: ./");
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $updatedWord = $_POST['word'];
-    $updatedTranslation = $_POST['translation'];
-    $updatedDefinition = $_POST['definition'];
+    $updatedWord = $query->validate(strtolower((string) ($_POST['word'] ?? '')));
+    $updatedTranslation = $query->validate(strtolower((string) ($_POST['translation'] ?? '')));
+    $updatedDefinition = $query->validate((string) ($_POST['definition'] ?? ''));
+
+    if ($updatedWord === '' || $updatedTranslation === '') {
+        json_response(['status' => 'error', 'message' => 'Please fill in all required fields.'], 422);
+    }
 
     $sql = "UPDATE words SET word = ?, translation = ?, definition = ? WHERE user_id = ? AND id = ?";
-    $params = [$updatedWord, $updatedTranslation, $updatedDefinition, $userId, $word_id];
-    $types = "sssii";
+    $query->executeQuery($sql, [$updatedWord, $updatedTranslation, $updatedDefinition, $userId, $word_id], "sssii");
 
-    $query->executeQuery($sql, $params, $types);
-
-    header("Location: edit.php");
-    exit;
+    json_response(['status' => 'success']);
 }
 ?>
 
@@ -79,11 +87,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 url: '',
                 type: 'POST',
                 data: $(this).serialize(),
-                success: function() {
-                    Swal.fire('Success!', 'Changes saved successfully.', 'success');
+                success: function(res) {
+                    if (res.status === 'success') {
+                        Swal.fire('Success!', 'Changes saved successfully.', 'success');
+                    } else {
+                        Swal.fire('Error!', res.message || 'There was an error saving your changes.', 'error');
+                    }
                 },
-                error: function() {
-                    Swal.fire('Error!', 'There was an error saving your changes.', 'error');
+                error: function(xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message;
+                    Swal.fire('Error!', message || 'There was an error saving your changes.', 'error');
                 }
             });
         });

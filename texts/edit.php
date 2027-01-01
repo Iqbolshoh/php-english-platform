@@ -4,24 +4,29 @@ include '../check.php';
 $userId = $_SESSION['user_id'];
 $text_id = isset($_GET['text_id']) ? (int)$_GET['text_id'] : 0;
 
-$text = $query->select('texts', '*', "WHERE user_id = ? AND id = ?", [$userId, $text_id], "ii")[0];
+$text = $query->select('texts', '*', "WHERE user_id = ? AND id = ?", [$userId, $text_id], "ii")[0] ?? null;
+
+if (!$text) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        json_response(['status' => 'error', 'message' => 'The text was not found.'], 404);
+    }
+    header("Location: ./");
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $updatedTitle = $query->validate((string) ($_POST['title'] ?? ''));
+    $updatedContent = $query->validate((string) ($_POST['content'] ?? ''));
+    $updatedTranslation = $query->validate((string) ($_POST['translation'] ?? ''));
 
-    $updatedTitle = $_POST['title'];
-    $updatedContent = $_POST['content'];
-    $updatedTranslation = $_POST['translation'];
+    if ($updatedTitle === '' || $updatedContent === '' || $updatedTranslation === '') {
+        json_response(['status' => 'error', 'message' => 'Please fill in all required fields.'], 422);
+    }
 
     $sql = "UPDATE texts SET title = ?, content = ?, translation = ? WHERE user_id = ? AND id = ?";
-    $params = [$updatedTitle, $updatedContent, $updatedTranslation, $userId, $text_id];
-    $types = "ssssi";
+    $query->executeQuery($sql, [$updatedTitle, $updatedContent, $updatedTranslation, $userId, $text_id], "sssii");
 
-    if ($query->executeQuery($sql, $params, $types)) {
-        echo json_encode(['status' => 'success']);
-    } else {
-        echo json_encode(['status' => 'error', 'message' => 'Update failed']);
-    }
-    exit;
+    json_response(['status' => 'success']);
 }
 ?>
 
@@ -80,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     type: 'POST',
                     data: $(this).serialize(),
                     success: function(response) {
-                        const res = JSON.parse(response);
+                        const res = response;
 
                         if (res.status === 'success') {
                             Swal.fire('Success!', 'Changes saved successfully.', 'success');
@@ -88,8 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Swal.fire('Error!', res.message || 'There was an error saving your changes.', 'error');
                         }
                     },
-                    error: function(xhr, status, error) {
-                        Swal.fire('Error!', 'There was an error saving your changes.', 'error');
+                    error: function(xhr) {
+                        const message = xhr.responseJSON && xhr.responseJSON.message;
+                        Swal.fire('Error!', message || 'There was an error saving your changes.', 'error');
                     }
                 });
             });

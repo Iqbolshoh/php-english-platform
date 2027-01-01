@@ -1,15 +1,21 @@
 <?php include '../check.php'; ?>
 <?php include '../last_page.php';
 
-$wordId = intval($_GET['word_id']);
+$wordId = intval($_GET['word_id'] ?? 0);
 
+// Only the user's own word can be opened.
 $word_name = $query->select(
     'words',
     'word',
-    'WHERE id = ?',
-    [$wordId],
-    'i'
-)[0]['word'];
+    'WHERE id = ? AND user_id = ?',
+    [$wordId, $_SESSION['user_id']],
+    'ii'
+)[0]['word'] ?? null;
+
+if ($word_name === null) {
+    header("Location: ./");
+    exit;
+}
 
 ?>
 
@@ -60,7 +66,7 @@ $word_name = $query->select(
         </div>
 
         <div class="word-container">
-            <p class="title"><?= $word_name ?></p>
+            <p class="title"><?= e($word_name) ?></p>
         </div>
 
         <input type="hidden" id="wordId" value="<?php echo htmlspecialchars($wordId); ?>">

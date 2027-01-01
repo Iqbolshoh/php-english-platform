@@ -1,0 +1,11 @@
+# Uploaded profile pictures (keep the default avatar)
+src/images/profile-image/*
+!src/images/profile-image/default.png
+
+# Local environment and editor files
+.env
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

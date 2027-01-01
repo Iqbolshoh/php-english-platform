@@ -4,6 +4,19 @@
 
 <script src="../src/js/sweetalert2.js"></script>
 <script src="../src/js/jquery.min.js"></script>
+<meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+<script>
+    // Send the CSRF token with every jQuery and fetch() request made by the page.
+    (function () {
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        $.ajaxSetup({ headers: { 'X-CSRF-Token': token } });
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = function (resource, options = {}) {
+            options.headers = Object.assign({}, options.headers, { 'X-CSRF-Token': token });
+            return nativeFetch(resource, options);
+        };
+    })();
+</script>
 
 <header>
 
@@ -28,7 +41,7 @@
         </a>
 
         <a href="../sentences/" class="header-link">
-            <i class="fas s fa-comment-dots"></i>
+            <i class="fas fa-comment-dots"></i>
             <span>Sentences</span>
         </a>
 

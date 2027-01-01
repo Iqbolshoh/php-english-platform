@@ -6,18 +6,11 @@ $response = [];
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $user_id = $_SESSION['user_id'];
-    $text_title = $_POST['text_title'];
-    $text_content = $_POST['text_content'];
-    $translation = $_POST['translation'];
+    $text_title = trim((string) ($_POST['text_title'] ?? ''));
+    $text_content = trim((string) ($_POST['text_content'] ?? ''));
+    $translation = trim((string) ($_POST['translation'] ?? ''));
 
-    if (!empty($text_title) && !empty($text_content) && !empty($user_id)) {
-        $data = [
-            'user_id' => $user_id,
-            'text_title' => $text_title,
-            'text_content' => $text_content,
-            'translation' => $translation
-        ];
-
+    if (!empty($text_title) && !empty($text_content) && !empty($translation) && !empty($user_id)) {
         $insertResult = $query->addText($user_id, $text_title, $text_content, $translation);
 
         if ($insertResult) {

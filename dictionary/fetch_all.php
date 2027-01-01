@@ -84,22 +84,22 @@ if ($results) {
         $list_id = "list_" . $index;
         $wordId = "word_" . $index;
         $likeId = "heart_" . $index;
-        $text = $lang == 'uz' ? htmlspecialchars($row['translation']) : htmlspecialchars($row['word']);
+        $text = highlight($lang == 'uz' ? $row['translation'] : $row['word'], $query->validate($WordSearch));
         $isLiked = in_array($row['id'], $likedWordIds);
 
         $html .= "<div class='list' id='{$list_id}'>
             <li id='{$wordId}' class='{$isExpanded}' onclick='toggleExpand(this)'>" .
-            str_ireplace($WordSearch, "<span class='highlight'>{$WordSearch}</span>", $text) . "</li>
+            $text . "</li>
             <div class='buttons'>
                 <i class='fas fa-volume-up' onclick=\"speakText('{$wordId}')\"></i>
                 <i class='fas fa-heart " . ($isLiked ? 'liked' : '') . "' id='{$likeId}' onclick=\"Liked('{$likeId}', '{$row['id']}')\"></i>
-                <i class='fas fa-info-circle' onclick='showInfo(" . json_encode([
+                <i class='fas fa-info-circle' onclick='showInfo(" . js_attr([
                 "word" => $row["word"],
                 "translation" => $row["translation"],
                 "definition" => $row["definition"],
                 "list_id" => $list_id,
                 "id" => $row['id']
-            ], JSON_HEX_APOS | JSON_HEX_QUOT) . ")'></i>
+            ]) . ")'></i>
             </div>
         </div>";
     }
