@@ -57,6 +57,9 @@ function getRandomOptions($correctWord, $allWords, $numOptions = 4)
     $options = [$correctWord];
     $allWordsCount = count($allWords);
 
+    // Pick the wrong answers at random; taking them in list order gave every question the same options.
+    shuffle($allWords);
+
     if ($allWordsCount > 1) {
         foreach ($allWords as $randomWord) {
             if ($randomWord !== $correctWord && !in_array($randomWord, $options)) {

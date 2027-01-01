@@ -32,12 +32,13 @@ if ($filter === 'liked') {
     );
 }
 
-function getRandomWords($sentence, $numWords = 8)
+// All words of the sentence in random order. It used to keep only 8, so longer sentences could never be answered.
+function getRandomWords($sentence)
 {
-    $words = explode(' ', $sentence);
+    $words = preg_split('/\s+/', trim($sentence));
     shuffle($words);
 
-    return array_slice($words, 0, $numWords);
+    return $words;
 }
 ?>
 
