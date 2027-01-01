@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
     <link rel="stylesheet" href="../src/css/add.css">
-    <title>Edit Word</title>
+    <title>Edit Word | English Platform</title>
 </head>
 
 <body>

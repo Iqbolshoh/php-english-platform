@@ -26,7 +26,7 @@ setcookie('last_page',  ".." . $_SERVER['SCRIPT_NAME'], time() + (86400 * 30), "
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home</title>
+    <title>English Platform</title>
     <link rel="icon" type="image/png" sizes="16x16" href="favicon.ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="./src/css/home.css">
@@ -43,7 +43,7 @@ setcookie('last_page',  ".." . $_SERVER['SCRIPT_NAME'], time() + (86400 * 30), "
     </header>
 
     <div class="container">
-        <h1 class="main-heading">Welcome to the English Learning Portal</h1>
+        <h1 class="main-heading">Welcome to English Platform</h1>
         <div class="links">
             <a href="dictionary/" class="link-item">
                 <i class="fas fa-language link-icon"></i>
@@ -75,7 +75,7 @@ setcookie('last_page',  ".." . $_SERVER['SCRIPT_NAME'], time() + (86400 * 30), "
 
     <footer>
         <div class="footer">
-            <p>&copy; 2024 Dictionary Portal. All Rights Reserved.</p>
+            <p>&copy; 2024 English Platform. All Rights Reserved.</p>
             <p>Follow us on
                 <a href="https://iqbolshoh.uz" target="_blank" class="social-icon"><i class="fas fa-globe"></i></a>
                 <a href="https://t.me/iqbolshoh_777" target="_blank" class="social-icon"><i

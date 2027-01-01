@@ -88,7 +88,7 @@ if ($results) {
 ?>
     <div class="information-not-found">
         <i class="fa fa-info-circle"></i>
-        <p>No sentences written.</p>
+        <p>There are no texts.</p>
         <a href="./add.php" class="btn btn-primary">Add texts</a>
     </div>
 <?php } ?>

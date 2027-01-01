@@ -25,7 +25,7 @@ if ($word_name === null) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentences</title>
+    <title>Sentences | English Platform</title>
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
     <link rel="stylesheet" href="../src/css/dictionary-sentences.css">
 </head>
@@ -56,7 +56,7 @@ if ($word_name === null) {
 
             <div class="display-flex">
                 <button onclick="window.location.href='./add.php?word_id=<?= $wordId ?>'">
-                    Add a sentences
+                    Add a sentence
                 </button>
                 <div id="liked-btn-2" class="heart-box">
                     <i class='fas fa-heart' id="liked2"></i>
