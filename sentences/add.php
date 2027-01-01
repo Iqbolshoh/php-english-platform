@@ -39,7 +39,7 @@ if ($wordId) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Sentence</title>
+    <title>Add Sentence | English Platform</title>
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
     <link rel="stylesheet" href="../src/css/add.css">
 </head>

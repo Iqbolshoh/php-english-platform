@@ -47,7 +47,7 @@ function getRandomWords($sentence, $numWords = 8)
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentence Test</title>
+    <title>Sentence Test | English Platform</title>
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
     <link rel="stylesheet" href="../src/css/exercise-sentences.css">
 </head>

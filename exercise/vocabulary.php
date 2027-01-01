@@ -80,7 +80,7 @@ function getRandomOptions($correctWord, $allWords, $numOptions = 4)
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
-    <title>Vocabulary Test</title>
+    <title>Vocabulary Test | English Platform</title>
     <link rel="stylesheet" href="../src/css/exercise-vocabulary.css">
 </head>
 
